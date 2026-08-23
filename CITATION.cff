@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this artefact, please cite the accompanying manuscript."
+title: "CBAS-DSH ProVerif Artefacts"
+type: software
+authors:
+  - family-names: "Asroni"
+repository-code: "https://github.com/asroni0007/ProVerif"
+version: "2.0-extended"
+date-released: 2026-08-23

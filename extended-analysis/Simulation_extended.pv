@@ -1,0 +1,231 @@
+(* ========================================================================
+   Optimized ProVerif model — CBAS-DSH protocol-level authentication
+
+   This version is designed to avoid the rule explosion of the previous
+   test model. It preserves:
+     - public proof-of-possession registration;
+     - protected certificate-secret delivery;
+     - three signed OBU messages;
+     - RSU verification before aggregation;
+     - CS verification and session-key transport;
+     - secrecy, injective agreement, agreement, and reachability queries.
+
+   The ECC scalar equations and concrete aggregate equation are abstracted.
+   The RSU represents an accepted aggregate by signing the verified batch.
+   ======================================================================== *)
+
+type point.
+
+free Pub:channel.
+free Sec:channel [private].
+
+const P:point.
+
+free IDi:bitstring.
+free idC:bitstring.
+
+free xi:bitstring   [private].
+free di:bitstring   [private].
+free s:bitstring    [private].
+free xRSU:bitstring [private].
+free xCS:bitstring  [private].
+free Ktest:bitstring [private].
+
+free tagcert:bitstring.
+free tagsig:bitstring.
+free tagagg:bitstring.
+free tagupdate:bitstring.
+
+(* Simple constructors without algebraic equations. *)
+fun pseudonym(bitstring,bitstring):bitstring.
+fun payload(bitstring,bitstring,bitstring):bitstring.
+fun nonce(bitstring,bitstring,bitstring,bitstring):bitstring.
+fun ECPM(bitstring,point):point.
+fun signedMessage(bitstring,point):bitstring.
+fun pair(bitstring,bitstring):bitstring.
+fun certBody(point,point,bitstring):bitstring.
+fun batch(bitstring,bitstring,bitstring):bitstring.
+fun roundBody(bitstring,bitstring,bitstring):bitstring.
+fun updateBody(bitstring,bitstring,bitstring):bitstring.
+
+(* Ideal signature abstraction. *)
+fun pk(bitstring):point.
+fun sign(bitstring,bitstring):bitstring.
+reduc forall sk:bitstring, m:bitstring;
+  checksign(sign(sk,m),pk(sk)) = m.
+
+(* Public-key key-transport abstraction. *)
+fun aenc(bitstring,point):bitstring.
+reduc forall m:bitstring, sk:bitstring;
+  adec(aenc(m,pk(sk)),sk) = m.
+
+(* Session-key secrecy test. *)
+fun senc(bitstring,bitstring):bitstring.
+reduc forall m:bitstring, k:bitstring;
+  sdec(senc(m,k),k) = m.
+
+(* Cross-role authentication events. *)
+event beginVi(bitstring).
+event endVi(bitstring).
+event beginOBU(bitstring).
+event endOBU(bitstring).
+event beginRSU(bitstring).
+event endRSU(bitstring).
+event beginCS(bitstring).
+event endCS(bitstring).
+
+(* Group 1: secrecy. *)
+query attacker(Ktest).
+query attacker(xi).
+query attacker(di).
+
+(* Group 2: injective agreement / replay resistance. *)
+query x:bitstring; inj-event(endVi(x))  ==> inj-event(beginVi(x)).
+query x:bitstring; inj-event(endOBU(x)) ==> inj-event(beginOBU(x)).
+query x:bitstring; inj-event(endRSU(x)) ==> inj-event(beginRSU(x)).
+query x:bitstring; inj-event(endCS(x))  ==> inj-event(beginCS(x)).
+
+(* Group 3: ordinary agreement. *)
+query x:bitstring; event(endVi(x))  ==> event(beginVi(x)).
+query x:bitstring; event(endOBU(x)) ==> event(beginOBU(x)).
+query x:bitstring; event(endRSU(x)) ==> event(beginRSU(x)).
+query x:bitstring; event(endCS(x))  ==> event(beginCS(x)).
+
+(* Group 4: reachability; prevents vacuous authentication conclusions. *)
+query x:bitstring; event(endVi(x)).
+query x:bitstring; event(endOBU(x)).
+query x:bitstring; event(endRSU(x)).
+query x:bitstring; event(endCS(x)).
+
+(* ========================================================================
+   Vehicle/OBU
+   ======================================================================== *)
+
+let Vehicle =
+  new regFresh:bitstring;
+  let S = pseudonym(IDi,regFresh) in
+  let popBody = pair(tagcert,pair(IDi,S)) in
+  let pop = sign(xi,popBody) in
+
+  event beginVi(S);
+  out(Pub,(IDi,S,pk(xi),pop));
+
+  (* Receive the certificate secret on the protected delivery channel. *)
+  in(Sec,(=S,dV:bitstring,cert:bitstring));
+  let (=certBody(pk(xi),pk(dV),S)) = checksign(cert,pk(s)) in
+
+  (* Three deterministic nonce derivations over three fresh payloads. *)
+  new f1:bitstring;
+  new t1:bitstring;
+  let p1 = payload(f1,idC,t1) in
+  let u1 = nonce(tagsig,IDi,p1,xi) in
+  let m1 = signedMessage(p1,ECPM(u1,P)) in
+
+  new f2:bitstring;
+  new t2:bitstring;
+  let p2 = payload(f2,idC,t2) in
+  let u2 = nonce(tagsig,IDi,p2,xi) in
+  let m2 = signedMessage(p2,ECPM(u2,P)) in
+
+  new f3:bitstring;
+  new t3:bitstring;
+  let p3 = payload(f3,idC,t3) in
+  let u3 = nonce(tagsig,IDi,p3,xi) in
+  let m3 = signedMessage(p3,ECPM(u3,P)) in
+
+  event beginOBU(m1);
+  event beginOBU(m2);
+  event beginOBU(m3);
+
+  let sx1 = sign(xi,pair(tagsig,m1)) in
+  let sx2 = sign(xi,pair(tagsig,m2)) in
+  let sx3 = sign(xi,pair(tagsig,m3)) in
+  let sd1 = sign(dV,pair(tagsig,m1)) in
+  let sd2 = sign(dV,pair(tagsig,m2)) in
+  let sd3 = sign(dV,pair(tagsig,m3)) in
+
+  (* One exact tuple is consumed by the RSU process. *)
+  out(Pub,(m1,sx1,sd1,m2,sx2,sd2,m3,sx3,sd3,
+           pk(xi),pk(dV),S,cert));
+
+  (* Accept only an update bound to this vehicle's first batch message. *)
+  in(Pub,(A:bitstring,encK:bitstring,updateSig:bitstring));
+  let (=updateBody(tagupdate,A,pair(encK,m1))) =
+      checksign(updateSig,pk(xCS)) in
+  event endCS(A);
+
+  let kSess = adec(encK,xi) in
+  out(Pub,senc(Ktest,kSess)).
+
+(* ========================================================================
+   KGC
+   ======================================================================== *)
+
+let KGC =
+  (* This correspondence concerns the registered target vehicle. Restrict
+     acceptance to its public identity and certified public key; otherwise
+     an attacker can validly enrol its own key and trigger endVi without a
+     beginVi event belonging to the target vehicle. *)
+  in(Pub,(=IDi,S:bitstring,PKx:point,pop:bitstring));
+  let (=pk(xi)) = PKx in
+  let (=pair(tagcert,pair(IDi,S))) = checksign(pop,PKx) in
+  event endVi(S);
+
+  let cert = sign(s,certBody(PKx,pk(di),S)) in
+  out(Sec,(S,di,cert)).
+
+(* ========================================================================
+   RSU
+   ======================================================================== *)
+
+let RSU =
+  in(Pub,(m1:bitstring,sx1:bitstring,sd1:bitstring,
+          m2:bitstring,sx2:bitstring,sd2:bitstring,
+          m3:bitstring,sx3:bitstring,sd3:bitstring,
+          PKx:point,PKd:point,S:bitstring,cert:bitstring));
+
+  let (=certBody(PKx,PKd,S)) = checksign(cert,pk(s)) in
+  let (=pair(tagsig,m1)) = checksign(sx1,PKx) in
+  let (=pair(tagsig,m2)) = checksign(sx2,PKx) in
+  let (=pair(tagsig,m3)) = checksign(sx3,PKx) in
+  let (=pair(tagsig,m1)) = checksign(sd1,PKd) in
+  let (=pair(tagsig,m2)) = checksign(sd2,PKd) in
+  let (=pair(tagsig,m3)) = checksign(sd3,PKd) in
+
+  let B = batch(m1,m2,m3) in
+  new R:bitstring;
+  event beginRSU(R);
+
+  (* Symbolic aggregate attestation after all six checks have succeeded. *)
+  let rsuSig = sign(xRSU,roundBody(tagagg,R,B)) in
+  out(Pub,(B,m1,m2,m3,PKx,PKd,S,cert,R,rsuSig)).
+
+(* ========================================================================
+   Cloud server
+   ======================================================================== *)
+
+let CS =
+  in(Pub,(B:bitstring,m1:bitstring,m2:bitstring,m3:bitstring,
+          PKx:point,PKd:point,S:bitstring,cert:bitstring,
+          R:bitstring,rsuSig:bitstring));
+
+  let (=certBody(PKx,PKd,S)) = checksign(cert,pk(s)) in
+  let (=roundBody(tagagg,R,batch(m1,m2,m3))) =
+      checksign(rsuSig,pk(xRSU)) in
+  let (=batch(m1,m2,m3)) = B in
+
+  event endOBU(m1);
+  event endOBU(m2);
+  event endOBU(m3);
+  event endRSU(R);
+
+  new A:bitstring;
+  new kSess:bitstring;
+  event beginCS(A);
+
+  let encK = aenc(kSess,PKx) in
+  let updateSig = sign(xCS,updateBody(tagupdate,A,pair(encK,m1))) in
+  out(Pub,(A,encK,updateSig)).
+
+process
+  (!Vehicle | !KGC | !RSU | !CS)

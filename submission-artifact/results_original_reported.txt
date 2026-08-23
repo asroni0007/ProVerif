@@ -1,0 +1,20 @@
+Verification summary reported in Figure 9 of the submitted manuscript
+=====================================================================
+
+Query not attacker(K1[]) is true.
+Query not attacker(xi[]) is true.
+Query not attacker(di[]) is true.
+Query inj-event(endVi(id)) ==> inj-event(beginVi(id)) is true.
+Query inj-event(endOBU(id)) ==> inj-event(beginOBU(id)) is true.
+Query inj-event(endRSU(id)) ==> inj-event(beginRSU(id)) is true.
+Query inj-event(endCS(id)) ==> inj-event(beginCS(id)) is true.
+Query inj-event(endCS_Qiao(id)) ==> inj-event(beginCS(id)) is true.
+Query inj-event(endCS_DSH(id)) ==> inj-event(beginCS(id)) is true.
+
+IMPORTANT
+---------
+This text file is a transcription of the verification summary displayed in
+Figure 9. It is retained for traceability and is not presented as a newly
+regenerated full ProVerif output. See the repository README and the original
+model for the limitations identified during the post-submission audit.
+
