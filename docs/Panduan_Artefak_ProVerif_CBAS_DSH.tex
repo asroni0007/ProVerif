@@ -1,0 +1,500 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.3cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Bitstream Charter}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage[english]{babel}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{amsmath}
+
+\definecolor{navy}{HTML}{17365D}
+\definecolor{blue}{HTML}{1F5E9C}
+\definecolor{green}{HTML}{237A57}
+\definecolor{red}{HTML}{A23B3B}
+\definecolor{amber}{HTML}{9A6A16}
+\definecolor{lightblue}{HTML}{EDF4FA}
+\definecolor{lightgreen}{HTML}{EDF7F2}
+\definecolor{lightamber}{HTML}{FFF8E8}
+\definecolor{lightgray}{HTML}{F4F5F7}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=blue,
+  citecolor=green,
+  pdftitle={Panduan Komprehensif Artefak ProVerif CBAS-DSH},
+  pdfsubject={Reproduksi, validasi, interpretasi, dan dukungan minor revision},
+  pdfauthor={Prodi TI UMY}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small CBAS-DSH ProVerif Artefacts}
+\fancyhead[R]{\sffamily\small Panduan Reproduksi dan Validasi}
+\fancyfoot[C]{\sffamily\small Halaman \thepage\ dari \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\Large\bfseries\sffamily\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{blue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{green}}{\thesubsubsection}{0.6em}{}
+\setlist{itemsep=3pt,topsep=5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.2}
+
+\lstdefinestyle{terminal}{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{lightgray},
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=7pt,
+  belowskip=7pt
+}
+\lstset{style=terminal}
+
+\newcommand{\infobox}[2]{%
+  \begin{center}
+  \fcolorbox{blue!45}{lightblue}{\parbox{0.93\linewidth}{\textbf{#1}\par #2}}
+  \end{center}}
+\newcommand{\goodbox}[2]{%
+  \begin{center}
+  \fcolorbox{green!55}{lightgreen}{\parbox{0.93\linewidth}{\textbf{#1}\par #2}}
+  \end{center}}
+\newcommand{\warnbox}[2]{%
+  \begin{center}
+  \fcolorbox{amber!60}{lightamber}{\parbox{0.93\linewidth}{\textbf{#1}\par #2}}
+  \end{center}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2.2cm}
+  {\sffamily\bfseries\color{navy}\Huge Panduan Komprehensif\par}
+  \vspace{0.35cm}
+  {\sffamily\bfseries\color{blue}\LARGE Artefak ProVerif CBAS-DSH\par}
+  \vspace{0.8cm}
+  {\large Reproduksi, Validasi, Interpretasi, GitHub, dan Dukungan Minor Revision\par}
+  \vspace{1.5cm}
+  \rule{0.78\textwidth}{1pt}\par
+  \vspace{0.55cm}
+  {\itshape Security and Performance of Certificate-Based Aggregate Signature Scheme for VANET through Domain-Separated Hashing and Deterministic Nonce Generation\par}
+  \vspace{0.55cm}
+  \rule{0.78\textwidth}{1pt}\par
+  \vfill
+  \begin{tabular}{rl}
+    Repositori: & \href{https://github.com/asroni0007/ProVerif}{github.com/asroni0007/ProVerif}\\
+    Verifier: & ProVerif 2.05\\
+    Status artefak: & Submission + Extended Analysis\\
+    Tanggal panduan: & 23 Agustus 2026
+  \end{tabular}
+  \vfill
+  {\small Panduan ini membatasi klaim pada hasil yang benar-benar dinyatakan oleh model dan output ProVerif.}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Tujuan dan Posisi Artefak}
+
+Panduan ini menjelaskan cara menggunakan, menguji, memvalidasi, dan menginterpretasikan artefak ProVerif yang mendampingi naskah CBAS-DSH. Repositori memelihara dua generasi model yang sengaja dipisahkan:
+
+\begin{longtable}{p{0.27\textwidth}p{0.66\textwidth}}
+\toprule
+\textbf{Artefak} & \textbf{Fungsi}\tabularnewline
+\midrule
+\endhead
+\texttt{Simulation.pv} di root & Model awal yang telah berada di repositori sejak submission dan menjadi rujukan historis Figure 9.\tabularnewline
+\texttt{submission-artifact/} & Salinan arsip model sembilan query dan output lengkap yang mereproduksi ringkasan Figure 9.\tabularnewline
+\texttt{extended-analysis/} & Analisis tambahan 15 query yang memisahkan secrecy, injective agreement, ordinary agreement, dan reachability.\tabularnewline
+\bottomrule
+\end{longtable}
+
+\infobox{Prinsip keterlacakan}{Model submission tidak diganti oleh model extended. Setiap hasil harus selalu dikaitkan dengan nama file, commit, dan versi ProVerif yang menghasilkannya.}
+
+\section{Struktur Repositori Final}
+
+Struktur yang direkomendasikan dan telah divalidasi adalah:
+
+\begin{lstlisting}
+README.md
+CHANGELOG.md
+CITATION.cff
+EXTENDED_ANALYSIS_NOTES.md
+MINOR_REVISION_NOTE.md
+MODEL_MAPPING.md
+SHA256SUMS
+Simulation.pv
+run_extended_verification.sh
+submission-artifact/
+  Simulation_original.pv
+  results_original_reported.txt
+  results_original_full.txt
+extended-analysis/
+  README.md
+  PROVERIF_VERSION.txt
+  Simulation_extended.pv
+  results_extended.txt
+\end{lstlisting}
+
+Fungsi dokumen pendamping:
+
+\begin{itemize}
+  \item \texttt{MODEL\_MAPPING.md}: memetakan Equations 8--25 ke bagian model dan menjelaskan apakah representasinya langsung atau abstrak.
+  \item \texttt{MINOR\_REVISION\_NOTE.md}: memberikan wording yang lebih tepat untuk threat model, replay, Qiao/DSH, dan kesimpulan.
+  \item \texttt{SHA256SUMS}: menjaga integritas dua model dan dua output lengkap.
+  \item \texttt{CITATION.cff}: membuat metadata sitasi dikenali GitHub.
+\end{itemize}
+
+\section{Kebutuhan Sistem}
+
+\subsection{Versi ProVerif}
+
+Pengujian dilakukan dengan ProVerif 2.05. Versi ini tidak memiliki opsi \texttt{-version}. Gunakan:
+
+\begin{lstlisting}
+proverif -help 2>&1 | head -n 1
+\end{lstlisting}
+
+Output yang diharapkan:
+
+\begin{lstlisting}
+ProVerif 2.05. Cryptographic protocol verifier, by Bruno Blanchet,
+Vincent Cheval, and Marc Sylvestre
+\end{lstlisting}
+
+\subsection{Persiapan folder kerja}
+
+Masuk ke root repositori hasil clone atau ekstraksi:
+
+\begin{lstlisting}
+cd path/ke/ProVerif
+ls
+\end{lstlisting}
+
+Pastikan folder \texttt{submission-artifact} dan \texttt{extended-analysis} tersedia.
+
+\section{Pengujian Model Submission}
+
+\subsection{Pemeriksaan sintaks}
+
+\begin{lstlisting}
+proverif -parse-only submission-artifact/Simulation_original.pv
+\end{lstlisting}
+
+ProVerif 2.05 melaporkan beberapa warning \texttt{identifier rebound}. Warning tersebut tidak menghentikan parsing atau eksekusi, tetapi menunjukkan lexical shadowing antara nama top-level dan nama lokal. File original tidak diubah agar tetap identik dengan artefak Figure 9.
+
+\subsection{Eksekusi lengkap}
+
+\begin{lstlisting}
+proverif submission-artifact/Simulation_original.pv 2>&1 \
+  | tee submission-artifact/results_original_full.txt
+\end{lstlisting}
+
+Ringkasan sembilan query:
+
+\begin{lstlisting}
+grep '^Query ' submission-artifact/results_original_full.txt | tail -n 9
+\end{lstlisting}
+
+\subsection{Hasil yang direproduksi}
+
+\begin{longtable}{p{0.67\textwidth}p{0.12\textwidth}p{0.13\textwidth}}
+\toprule
+\textbf{Query submission} & \textbf{Hasil} & \textbf{Figure 9}\tabularnewline
+\midrule
+\endhead
+\texttt{not attacker(K1[])} & true & sesuai\tabularnewline
+\texttt{not attacker(xi[])} & true & sesuai\tabularnewline
+\texttt{not attacker(di[])} & true & sesuai\tabularnewline
+\texttt{inj-event(endVi) ==> inj-event(beginVi)} & true & sesuai\tabularnewline
+\texttt{inj-event(endOBU) ==> inj-event(beginOBU)} & true & sesuai\tabularnewline
+\texttt{inj-event(endRSU) ==> inj-event(beginRSU)} & true & sesuai\tabularnewline
+\texttt{inj-event(endCS) ==> inj-event(beginCS)} & true & sesuai\tabularnewline
+\texttt{inj-event(endCS\_Qiao) ==> inj-event(beginCS)} & true & sesuai\tabularnewline
+\texttt{inj-event(endCS\_DSH) ==> inj-event(beginCS)} & true & sesuai\tabularnewline
+\bottomrule
+\end{longtable}
+
+\goodbox{Reproduksi Figure 9}{Kesembilan baris hasil pada model submission berhasil direproduksi dengan ProVerif 2.05. Ini membuktikan reproduksibilitas output Figure 9, bukan otomatis memperluas ruang lingkup properti di luar model yang dikodekan.}
+
+\subsection{Mengapa seluruh query submission dilaporkan true}
+
+Interpretasi yang tepat adalah:
+
+\begin{enumerate}
+  \item \texttt{K1}, \texttt{xi}, dan \texttt{di} dideklarasikan sebagai private names. Adversary simbolik tidak memiliki destructor untuk memperoleh nama tersebut dari constructor satu arah.
+  \item Kanal \texttt{Sec} bersifat private dan mengabstraksikan provisioning/certificate exchange yang terlindungi; adversary mengendalikan \texttt{Pub}.
+  \item ProVerif tidak menemukan trace yang melanggar correspondence sebagaimana event ditempatkan pada model submission.
+  \item Event \texttt{endCS\_Qiao} dan \texttt{endCS\_DSH} adalah label paralel pada CS acceptance point yang sama, bukan dua implementasi konkret yang terpisah.
+\end{enumerate}
+
+Warning rebinding membatasi interpretasi. Secara khusus, \texttt{K1} lokal hasil derivasi tidak identik dengan top-level \texttt{K1} yang ditanyakan. Karena itu model extended memakai \texttt{Ktest} yang terhubung langsung ke session-key transport abstraction.
+
+\section{Pengujian Extended Analysis}
+
+\subsection{Eksekusi otomatis}
+
+\begin{lstlisting}
+chmod +x run_extended_verification.sh
+./run_extended_verification.sh
+\end{lstlisting}
+
+Skrip mencatat versi ProVerif, memeriksa sintaks, menjalankan model, menyimpan output, dan menampilkan ringkasan.
+
+\subsection{Eksekusi manual}
+
+\begin{lstlisting}
+proverif -parse-only extended-analysis/Simulation_extended.pv
+proverif extended-analysis/Simulation_extended.pv 2>&1 \
+  | tee extended-analysis/results_extended.txt
+\end{lstlisting}
+
+Periksa error, warning, dan hasil inconclusive:
+
+\begin{lstlisting}
+grep -i -E 'error|warning|cannot be proved|cannot prove' \
+  extended-analysis/results_extended.txt
+\end{lstlisting}
+
+Pada pengujian tervalidasi, perintah tersebut tidak menghasilkan baris apa pun.
+
+\subsection{Ringkasan 15 query}
+
+\begin{longtable}{p{0.26\textwidth}p{0.18\textwidth}p{0.47\textwidth}}
+\toprule
+\textbf{Kelompok} & \textbf{Hasil} & \textbf{Interpretasi}\tabularnewline
+\midrule
+\endhead
+Secrecy (3) & seluruhnya true & \texttt{Ktest}, \texttt{xi}, dan \texttt{di} tidak dapat diturunkan adversary dalam abstraksi extended.\tabularnewline
+Injective Vi & false & Request registrasi valid dapat diterima ulang; one-to-one agreement tidak terbukti.\tabularnewline
+Injective OBU & false & Signed batch valid dapat diputar ulang.\tabularnewline
+Injective RSU & false & RSU batch attestation valid dapat diputar ulang.\tabularnewline
+Injective CS & true & Credential-update correspondence terikat satu-ke-satu dalam model.\tabularnewline
+Ordinary agreement (4) & seluruhnya true & Semua completion mempunyai matching honest initiation.\tabularnewline
+Reachability (4) & seluruh negasi false & Semua end-event reachable; ordinary agreement tidak vacuous.\tabularnewline
+\bottomrule
+\end{longtable}
+
+\subsection{Interpretasi reachability}
+
+Source query:
+
+\begin{lstlisting}
+query x:bitstring; event(endX(x)).
+\end{lstlisting}
+
+Output:
+
+\begin{lstlisting}
+RESULT not event(endX(x)) is false.
+\end{lstlisting}
+
+Kata \texttt{false} di sini adalah hasil yang dibutuhkan: ProVerif menemukan trace yang mengeksekusi \texttt{endX}.
+
+\warnbox{Jangan membalik interpretasi}{Pada secrecy dan correspondence, true biasanya merupakan keberhasilan properti. Pada reachability yang ditampilkan sebagai negasi, false justru menandakan event reachable.}
+
+\section{Hubungan dengan Equations 8--25}
+
+\begin{longtable}{p{0.13\textwidth}p{0.25\textwidth}p{0.52\textwidth}}
+\toprule
+\textbf{Persamaan} & \textbf{Tahap} & \textbf{Representasi artefak}\tabularnewline
+\midrule
+\endhead
+8 & Setup & Public-key abstraction; scalar equality tidak dibuktikan langsung.\tabularnewline
+9 & KeyGen & Submission memakai \texttt{ECPM}; extended memakai ideal \texttt{pk(xi)}.\tabularnewline
+10--12 & PoP & Extended memakai signature-based proof-of-possession abstraction.\tabularnewline
+13--16 & CertGen & Extended mengikat vehicle key, certificate key, dan pseudonym dengan CA signature.\tabularnewline
+17--22 & Sign & Extended merepresentasikan deterministic nonce dan ideal signature; scalar equation diabstraksikan.\tabularnewline
+23 & Verify & RSU memeriksa semua komponen individual sebelum batch attestation.\tabularnewline
+24 & AggSign & Extended memakai RSU signature atas batch yang telah diverifikasi.\tabularnewline
+25 & AggVerify & CS memeriksa exact batch binding dan RSU signature.\tabularnewline
+\bottomrule
+\end{longtable}
+
+Abstraksi tersebut dipilih agar teori equational konvergen dan ProVerif terminasi. Hasil extended mendukung symbolic protocol authentication, bukan concrete ECC scalar proof atau operation-count benchmark.
+
+\section{Replay, Timestamp, dan Batas Klaim}
+
+Pemeriksaan naskah, Figure 2, dan Equations 8--25 menunjukkan bahwa protokol tidak mendefinisikan timestamp validation, freshness window, verifier challenge, atau replay-cache state. Oleh karena itu, menambahkan mekanisme tersebut lalu menyatakan semua injective query true akan mengubah protokol.
+
+Klaim yang didukung artefak:
+
+\begin{itemize}
+  \item secrecy simbolik terbukti dalam extended abstraction;
+  \item ordinary agreement terbukti pada Vi, OBU, RSU, dan CS;
+  \item seluruh completion event reachable;
+  \item injective agreement terbukti untuk CS update;
+  \item replay limitation ditemukan pada Vi, OBU, dan RSU.
+\end{itemize}
+
+Klaim yang tidak boleh dibuat:
+
+\begin{itemize}
+  \item ``replay is ruled out at every role'';
+  \item Qiao dan CBAS-DSH diverifikasi sebagai dua implementasi ProVerif independen;
+  \item anonymity dan unlinkability telah dibuktikan tanpa observational-equivalence query;
+  \item concrete ECC equations dibuktikan oleh symbolic abstraction;
+  \item key-transport secrecy membuktikan forward secrecy atau derivasi session key asli.
+\end{itemize}
+
+\section{Wording untuk Minor Revision}
+
+\subsection{Formal verification}
+
+\begin{quote}\small
+The submitted ProVerif artefact contains three secrecy queries and six injective-correspondence queries, whose reported outcomes are reproduced under ProVerif 2.05. As a supplementary reproducibility analysis, we separately evaluate ordinary and injective agreement and explicitly test reachability of all completion events. The extended symbolic model confirms the three secrecy properties under its documented abstractions, ordinary agreement at the Vi, OBU, RSU, and CS roles, and reachability of all four completion events. The stronger injective analysis identifies replay acceptance at the non-interactive Vi, OBU, and RSU stages, while the CS credential-update correspondence remains injective.
+\end{quote}
+
+\subsection{Threat model}
+
+\begin{quote}\small
+The adversary can observe, replay, modify, and inject messages on the public wireless channel, while protected certificate provisioning is abstracted through a private channel.
+\end{quote}
+
+\subsection{Qiao/DSH}
+
+\begin{quote}\small
+The Qiao-labelled and DSH-labelled events provide parallel CS-side correspondence labels within the common submission-model abstraction; they are not two independent concrete ProVerif implementations. The cryptanalytic and performance comparisons are established separately.
+\end{quote}
+
+\subsection{Anonymity dan unlinkability}
+
+\begin{quote}\small
+The ProVerif artefact addresses symbolic secrecy and authentication correspondence. Dynamic anonymity and unlinkability require observational-equivalence models and are outside the present query set, while unforgeability is addressed by the separate EUF-CMA reductions and algebraic analysis.
+\end{quote}
+
+\section{Integritas Artefak}
+
+Checksum dibuat dengan:
+
+\begin{lstlisting}
+shasum -a 256 \
+  submission-artifact/Simulation_original.pv \
+  submission-artifact/results_original_full.txt \
+  extended-analysis/Simulation_extended.pv \
+  extended-analysis/results_extended.txt \
+  > SHA256SUMS
+\end{lstlisting}
+
+Validasi:
+
+\begin{lstlisting}
+shasum -a 256 -c SHA256SUMS
+\end{lstlisting}
+
+Target:
+
+\begin{lstlisting}
+submission-artifact/Simulation_original.pv: OK
+submission-artifact/results_original_full.txt: OK
+extended-analysis/Simulation_extended.pv: OK
+extended-analysis/results_extended.txt: OK
+\end{lstlisting}
+
+\section{Panduan GitHub dan Release}
+
+Repositori publik:
+
+\begin{center}
+\url{https://github.com/asroni0007/ProVerif}
+\end{center}
+
+Description yang direkomendasikan:
+
+\begin{quote}\small
+Reproducible ProVerif artefacts for CBAS-DSH VANET authentication, including the submission model, full outputs, and extended reachability and agreement analysis.
+\end{quote}
+
+Topics yang direkomendasikan:
+\begin{itemize}
+  \item \texttt{proverif}, \texttt{formal-verification}, dan \texttt{vanet};
+  \item \texttt{cybersecurity} dan \texttt{authentication-protocol};
+  \item \texttt{aggregate-signature} dan \texttt{applied-pi-calculus}.
+\end{itemize}
+
+Release opsional:
+
+\begin{lstlisting}
+Tag: v2.0-extended
+Title: CBAS-DSH ProVerif Reproducibility Artefacts
+\end{lstlisting}
+
+\section{Troubleshooting}
+
+\subsection{Opsi versi tidak dikenal}
+
+Jika \texttt{proverif -version} menghasilkan \texttt{unknown option}, gunakan \texttt{proverif -help 2\&1 | head -n 1}.
+
+\subsection{Rule explosion}
+
+Jika jumlah rules dan queue terus meningkat ke puluhan ribu tanpa hasil pertama, hentikan dengan \texttt{Ctrl+C}. Gunakan \texttt{Simulation\_extended.pv}; jangan memakai model percobaan dengan XOR equation dan aggregate destructor bertingkat.
+
+\subsection{Warning identifier rebound}
+
+Warning pada original merupakan bagian output yang harus dipertahankan. Extended model dirancang tanpa warning rebinding dan tidak boleh dipakai untuk mengklaim bahwa submission file bebas dari warning.
+
+\subsection{Output ganda saat grep}
+
+ProVerif menampilkan \texttt{RESULT} dan kemudian \texttt{Query} pada verification summary. Untuk ringkasan akhir gunakan:
+
+\begin{lstlisting}
+grep '^Query ' extended-analysis/results_extended.txt | tail -n 15
+\end{lstlisting}
+
+\section{Checklist Sebelum Menjawab Reviewer}
+
+\begin{enumerate}
+  \item Pastikan sembilan query original cocok dengan Figure 9.
+  \item Pastikan extended output memiliki 15 query.
+  \item Pastikan seluruh ordinary agreement true.
+  \item Pastikan seluruh end-event reachable.
+  \item Laporkan tiga injective failures tanpa mengubahnya menjadi true.
+  \item Kaitkan setiap hasil ke model dan commit yang tepat.
+  \item Batasi ProVerif pada secrecy dan authentication correspondence.
+  \item Kaitkan unforgeability ke EUF-CMA/algebraic analysis, bukan ProVerif.
+  \item Jangan klaim anonymity/unlinkability tanpa equivalence model.
+  \item Validasi \texttt{SHA256SUMS} sebelum release atau respons reviewer.
+\end{enumerate}
+
+\goodbox{Status akhir}{Artefak telah mereproduksi Figure 9, menyelesaikan 15 extended queries, membuktikan reachability seluruh completion event, dan lolos validasi SHA-256. Dengan scope clarification yang tepat, paket layak sebagai supporting artefact untuk minor revision.}
+
+\section*{Ringkasan Eksekutif}
+\addcontentsline{toc}{section}{Ringkasan Eksekutif}
+
+\begin{itemize}
+  \item Original: 9/9 hasil Figure 9 tereproduksi.
+  \item Extended: 3 secrecy true, 4 ordinary agreement true, injective CS true, injective Vi/OBU/RSU false, 4 end-event reachable.
+  \item Integritas: dua model dan dua hasil lengkap berstatus SHA-256 \texttt{OK}.
+  \item Kekuatan: reproducibility, traceability, non-vacuity, dan scope documentation.
+  \item Batas: replay pada tahap non-interaktif, Qiao/DSH bukan dua implementasi ProVerif terpisah, dan tidak ada equivalence query untuk anonymity/unlinkability.
+\end{itemize}
+
+\vfill
+\begin{center}
+\small\color{gray}
+Dokumen ini disusun sebagai panduan teknis dan akademik. Interpretasi hasil harus selalu mengikuti model, output, dan scope statement yang tersedia pada commit yang sama.
+\end{center}
+
+\end{document}

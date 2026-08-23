@@ -1,0 +1,441 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.3cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Bitstream Charter}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage[english]{babel}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage{enumitem,xcolor,listings,fancyhdr,hyperref,bookmark,titlesec,lastpage,amsmath}
+
+\definecolor{navy}{HTML}{17365D}
+\definecolor{blue}{HTML}{1F5E9C}
+\definecolor{green}{HTML}{237A57}
+\definecolor{amber}{HTML}{9A6A16}
+\definecolor{lightblue}{HTML}{EDF4FA}
+\definecolor{lightgreen}{HTML}{EDF7F2}
+\definecolor{lightamber}{HTML}{FFF8E8}
+\definecolor{lightgray}{HTML}{F4F5F7}
+
+\hypersetup{
+  colorlinks=true,linkcolor=navy,urlcolor=blue,citecolor=green,
+  pdftitle={Reviewer Guide to the CBAS-DSH ProVerif Artefacts},
+  pdfsubject={Reproducibility, validation, interpretation, and revision guidance},
+  pdfauthor={Information Technology Program, UMY}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small CBAS-DSH ProVerif Artefacts}
+\fancyhead[R]{\sffamily\small Reviewer Reproducibility Guide}
+\fancyfoot[C]{\sffamily\small Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\Large\bfseries\sffamily\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{blue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{green}}{\thesubsubsection}{0.6em}{}
+\setlist{itemsep=3pt,topsep=5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.2}
+
+\lstdefinestyle{terminal}{
+  basicstyle=\ttfamily\small,backgroundcolor=\color{lightgray},frame=single,
+  rulecolor=\color{gray!40},breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,xleftmargin=4pt,xrightmargin=4pt,aboveskip=7pt,belowskip=7pt
+}
+\lstset{style=terminal}
+
+\newcommand{\infobox}[2]{\begin{center}\fcolorbox{blue!45}{lightblue}{\parbox{0.93\linewidth}{\textbf{#1}\par #2}}\end{center}}
+\newcommand{\goodbox}[2]{\begin{center}\fcolorbox{green!55}{lightgreen}{\parbox{0.93\linewidth}{\textbf{#1}\par #2}}\end{center}}
+\newcommand{\warnbox}[2]{\begin{center}\fcolorbox{amber!60}{lightamber}{\parbox{0.93\linewidth}{\textbf{#1}\par #2}}\end{center}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.2cm}
+{\sffamily\bfseries\color{navy}\Huge Comprehensive Reviewer Guide\par}
+\vspace{0.35cm}
+{\sffamily\bfseries\color{blue}\LARGE CBAS-DSH ProVerif Artefacts\par}
+\vspace{0.8cm}
+{\large Reproduction, Validation, Interpretation, GitHub, and Minor-Revision Support\par}
+\vspace{1.5cm}
+\rule{0.78\textwidth}{1pt}\par\vspace{0.55cm}
+{\itshape Security and Performance of Certificate-Based Aggregate Signature Scheme for VANET through Domain-Separated Hashing and Deterministic Nonce Generation\par}
+\vspace{0.55cm}\rule{0.78\textwidth}{1pt}\par
+\vfill
+\begin{tabular}{rl}
+Repository: & \href{https://github.com/asroni0007/ProVerif}{github.com/asroni0007/ProVerif}\\
+Verifier: & ProVerif 2.05\\
+Artefact status: & Submission + Extended Analysis\\
+Guide date: & 23 August 2026
+\end{tabular}
+\vfill
+{\small This guide limits every claim to properties actually expressed by the models and reported by ProVerif.}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Purpose and Position of the Artefacts}
+
+This guide explains how to inspect, reproduce, validate, and interpret the ProVerif artefacts accompanying the CBAS-DSH manuscript. The repository deliberately preserves two model generations:
+
+\begin{longtable}{p{0.27\textwidth}p{0.66\textwidth}}
+\toprule
+\textbf{Artefact} & \textbf{Role}\tabularnewline
+\midrule\endhead
+Root \texttt{Simulation.pv} & Original repository model retained from the submission period and historically associated with Figure 9.\tabularnewline
+\texttt{submission-artifact/} & Archival copy of the nine-query model and its complete output reproducing the Figure 9 summary.\tabularnewline
+\texttt{extended-analysis/} & Supplementary 15-query model separating secrecy, injective agreement, ordinary agreement, and reachability.\tabularnewline
+\bottomrule
+\end{longtable}
+
+\infobox{Traceability principle}{The extended model does not replace the submission model. Every result must be attributed to the exact file, commit, and ProVerif version that generated it.}
+
+\section{Final Repository Structure}
+
+\begin{lstlisting}
+README.md
+CHANGELOG.md
+CITATION.cff
+EXTENDED_ANALYSIS_NOTES.md
+MINOR_REVISION_NOTE.md
+MODEL_MAPPING.md
+SHA256SUMS
+Simulation.pv
+run_extended_verification.sh
+submission-artifact/
+  Simulation_original.pv
+  results_original_reported.txt
+  results_original_full.txt
+extended-analysis/
+  README.md
+  PROVERIF_VERSION.txt
+  Simulation_extended.pv
+  results_extended.txt
+\end{lstlisting}
+
+Key supporting documents are as follows:
+
+\begin{itemize}
+  \item \texttt{MODEL\_MAPPING.md} maps Equations 8--25 to the model and identifies direct representations and abstractions.
+  \item \texttt{MINOR\_REVISION\_NOTE.md} supplies precise wording for the threat model, replay interpretation, Qiao/DSH labels, and conclusion.
+  \item \texttt{SHA256SUMS} protects the integrity of both model files and both complete outputs.
+  \item \texttt{CITATION.cff} provides machine-readable citation metadata.
+\end{itemize}
+
+\section{System Requirements}
+
+The validated environment uses ProVerif 2.05. This release has no \texttt{-version} option. Record its banner with:
+
+\begin{lstlisting}
+proverif -help 2>&1 | head -n 1
+\end{lstlisting}
+
+Expected prefix:
+
+\begin{lstlisting}
+ProVerif 2.05. Cryptographic protocol verifier
+\end{lstlisting}
+
+Run all commands from the repository root.
+
+\section{Reproducing the Submission Model}
+
+\subsection{Syntax check}
+
+\begin{lstlisting}
+proverif -parse-only submission-artifact/Simulation_original.pv
+\end{lstlisting}
+
+ProVerif 2.05 reports \texttt{identifier rebound} warnings in the preserved file. These warnings do not prevent parsing or completion; they identify lexical shadowing between top-level query names and process-local values. The archival file remains unchanged for exact Figure 9 traceability.
+
+\subsection{Complete execution}
+
+\begin{lstlisting}
+proverif submission-artifact/Simulation_original.pv 2>&1 \
+  | tee submission-artifact/results_original_full.txt
+\end{lstlisting}
+
+Display the final nine lines:
+
+\begin{lstlisting}
+grep '^Query ' submission-artifact/results_original_full.txt | tail -n 9
+\end{lstlisting}
+
+\subsection{Reproduced Figure 9 results}
+
+\begin{longtable}{p{0.67\textwidth}p{0.12\textwidth}p{0.13\textwidth}}
+\toprule
+\textbf{Submission query} & \textbf{Result} & \textbf{Figure 9}\tabularnewline
+\midrule\endhead
+\texttt{not attacker(K1[])} & true & matches\tabularnewline
+\texttt{not attacker(xi[])} & true & matches\tabularnewline
+\texttt{not attacker(di[])} & true & matches\tabularnewline
+\texttt{inj-event(endVi) ==> inj-event(beginVi)} & true & matches\tabularnewline
+\texttt{inj-event(endOBU) ==> inj-event(beginOBU)} & true & matches\tabularnewline
+\texttt{inj-event(endRSU) ==> inj-event(beginRSU)} & true & matches\tabularnewline
+\texttt{inj-event(endCS) ==> inj-event(beginCS)} & true & matches\tabularnewline
+\texttt{inj-event(endCS\_Qiao) ==> inj-event(beginCS)} & true & matches\tabularnewline
+\texttt{inj-event(endCS\_DSH) ==> inj-event(beginCS)} & true & matches\tabularnewline
+\bottomrule
+\end{longtable}
+
+\goodbox{Figure 9 reproduction}{All nine submission outcomes are reproduced under ProVerif 2.05. This establishes output reproducibility; it does not automatically extend the verified scope beyond the encoded model.}
+
+\subsection{Why the submission queries are reported as true}
+
+The accurate interpretation is bounded by the submission model:
+
+\begin{enumerate}
+  \item \texttt{K1}, \texttt{xi}, and \texttt{di} are declared private. The symbolic adversary has no destructor that extracts these names from the one-way constructors.
+  \item The private \texttt{Sec} channel abstracts protected provisioning and certificate exchange; the adversary controls \texttt{Pub}.
+  \item ProVerif finds no trace violating the correspondences as the submission events and process conditions are encoded.
+  \item \texttt{endCS\_Qiao} and \texttt{endCS\_DSH} are parallel labels at the same CS acceptance point, not two independent concrete protocol implementations.
+\end{enumerate}
+
+The rebinding warnings constrain interpretation. In particular, the locally derived \texttt{K1} is not the same lexical name as the top-level \texttt{K1} queried by ProVerif. The extended model therefore uses \texttt{Ktest}, explicitly connected to the transported session key.
+
+\section{Running the Extended Analysis}
+
+\subsection{Automated execution}
+
+\begin{lstlisting}
+chmod +x run_extended_verification.sh
+./run_extended_verification.sh
+\end{lstlisting}
+
+The script records the version banner, checks syntax, executes all queries, writes the complete output, and prints the summary.
+
+\subsection{Manual execution}
+
+\begin{lstlisting}
+proverif -parse-only extended-analysis/Simulation_extended.pv
+proverif extended-analysis/Simulation_extended.pv 2>&1 \
+  | tee extended-analysis/results_extended.txt
+\end{lstlisting}
+
+Check for errors, warnings, or inconclusive outcomes:
+
+\begin{lstlisting}
+grep -i -E 'error|warning|cannot be proved|cannot prove' \
+  extended-analysis/results_extended.txt
+\end{lstlisting}
+
+The validated run produces no matching line.
+
+\subsection{Summary of the 15 extended queries}
+
+\begin{longtable}{p{0.26\textwidth}p{0.18\textwidth}p{0.47\textwidth}}
+\toprule
+\textbf{Group} & \textbf{Result} & \textbf{Interpretation}\tabularnewline
+\midrule\endhead
+Secrecy (3) & all true & \texttt{Ktest}, \texttt{xi}, and \texttt{di} are not deducible under the extended abstraction.\tabularnewline
+Injective Vi & false & A valid registration request can be replayed; one-to-one agreement is not established.\tabularnewline
+Injective OBU & false & A valid signed batch can be replayed.\tabularnewline
+Injective RSU & false & A valid RSU batch attestation can be replayed.\tabularnewline
+Injective CS & true & The credential-update correspondence is one-to-one in the model.\tabularnewline
+Ordinary agreement (4) & all true & Every completion has a matching honest initiation.\tabularnewline
+Reachability (4) & all negations false & All completion events are reachable; ordinary agreement is not vacuous.\tabularnewline
+\bottomrule
+\end{longtable}
+
+\subsection{Reachability interpretation}
+
+For the source query:
+
+\begin{lstlisting}
+query x:bitstring; event(endX(x)).
+\end{lstlisting}
+
+ProVerif reports:
+
+\begin{lstlisting}
+RESULT not event(endX(x)) is false.
+\end{lstlisting}
+
+Here, \texttt{false} is the required result: ProVerif found an execution reaching \texttt{endX}.
+
+\warnbox{Do not invert the meaning}{For secrecy and correspondence queries, true generally indicates that the property holds. For a reachability query displayed as a negation, false indicates that the event is reachable.}
+
+\section{Mapping to Equations 8--25}
+
+\begin{longtable}{p{0.13\textwidth}p{0.25\textwidth}p{0.52\textwidth}}
+\toprule
+\textbf{Equations} & \textbf{Stage} & \textbf{Artefact representation}\tabularnewline
+\midrule\endhead
+8 & Setup & Public-key abstraction; the scalar equality is not proved directly.\tabularnewline
+9 & KeyGen & Submission uses \texttt{ECPM}; extended uses ideal \texttt{pk(xi)}.\tabularnewline
+10--12 & PoP & Extended uses a signature-based proof-of-possession abstraction.\tabularnewline
+13--16 & CertGen & The CA signature binds the vehicle key, certificate key, and pseudonym.\tabularnewline
+17--22 & Sign & Deterministic nonce derivation and ideal signatures; the scalar equation is abstracted.\tabularnewline
+23 & Verify & The RSU checks all individual components before batch attestation.\tabularnewline
+24 & AggSign & The RSU signs the complete verified batch.\tabularnewline
+25 & AggVerify & The CS checks the exact batch binding and RSU signature.\tabularnewline
+\bottomrule
+\end{longtable}
+
+These abstractions keep the equational theory convergent and the analysis terminating. The extended results support symbolic protocol authentication, not the concrete ECC scalar proof or the operation-count benchmark.
+
+\section{Replay, Freshness, and Claim Boundaries}
+
+The manuscript, Figure 2, and Equations 8--25 do not specify timestamp validation, a freshness window, a verifier challenge, or replay-cache state. Adding such a mechanism and then reporting all injective queries as true would modify the submitted protocol.
+
+Artefact-supported claims are:
+
+\begin{itemize}
+  \item symbolic secrecy holds under the extended abstraction;
+  \item ordinary agreement holds at Vi, OBU, RSU, and CS;
+  \item all completion events are reachable;
+  \item injective agreement holds for the CS update;
+  \item replay limitations are identified at Vi, OBU, and RSU.
+\end{itemize}
+
+Claims not established by these artefacts include:
+
+\begin{itemize}
+  \item replay is ruled out at every role;
+  \item Qiao and CBAS-DSH are two independently verified concrete ProVerif implementations;
+  \item anonymity and unlinkability are proved without observational-equivalence queries;
+  \item the concrete ECC equations are proved by the symbolic abstraction;
+  \item key-transport secrecy proves forward secrecy or the manuscript's original key derivation.
+\end{itemize}
+
+\section{Reviewer-Facing Minor-Revision Wording}
+
+\subsection{Formal verification}
+
+\begin{quote}\small
+The submitted ProVerif artefact contains three secrecy queries and six injective-correspondence queries, whose reported outcomes are reproduced under ProVerif 2.05. As a supplementary reproducibility analysis, we separately evaluate ordinary and injective agreement and explicitly test reachability of all completion events. The extended symbolic model confirms the three secrecy properties under its documented abstractions, ordinary agreement at the Vi, OBU, RSU, and CS roles, and reachability of all four completion events. The stronger injective analysis identifies replay acceptance at the non-interactive Vi, OBU, and RSU stages, while the CS credential-update correspondence remains injective.
+\end{quote}
+
+\subsection{Threat model}
+
+\begin{quote}\small
+The adversary can observe, replay, modify, and inject messages on the public wireless channel, while protected certificate provisioning is abstracted through a private channel.
+\end{quote}
+
+\subsection{Qiao/DSH labels}
+
+\begin{quote}\small
+The Qiao-labelled and DSH-labelled events provide parallel CS-side correspondence labels within the common submission-model abstraction; they are not two independent concrete ProVerif implementations. The cryptanalytic and performance comparisons are established separately.
+\end{quote}
+
+\subsection{Anonymity and unlinkability}
+
+\begin{quote}\small
+The ProVerif artefact addresses symbolic secrecy and authentication correspondence. Dynamic anonymity and unlinkability require observational-equivalence models and are outside the present query set, while unforgeability is addressed by the separate EUF-CMA reductions and algebraic analysis.
+\end{quote}
+
+\section{Artefact Integrity}
+
+Generate the integrity manifest with:
+
+\begin{lstlisting}
+shasum -a 256 \
+  submission-artifact/Simulation_original.pv \
+  submission-artifact/results_original_full.txt \
+  extended-analysis/Simulation_extended.pv \
+  extended-analysis/results_extended.txt \
+  > SHA256SUMS
+\end{lstlisting}
+
+Validate it with:
+
+\begin{lstlisting}
+shasum -a 256 -c SHA256SUMS
+\end{lstlisting}
+
+Expected output:
+
+\begin{lstlisting}
+submission-artifact/Simulation_original.pv: OK
+submission-artifact/results_original_full.txt: OK
+extended-analysis/Simulation_extended.pv: OK
+extended-analysis/results_extended.txt: OK
+\end{lstlisting}
+
+\section{GitHub and Release Guidance}
+
+Public repository:
+
+\begin{center}\url{https://github.com/asroni0007/ProVerif}\end{center}
+
+Recommended description:
+
+\begin{quote}\small
+Reproducible ProVerif artefacts for CBAS-DSH VANET authentication, including the submission model, full outputs, and extended reachability and agreement analysis.
+\end{quote}
+
+Recommended topics:
+\begin{itemize}
+  \item \texttt{proverif}, \texttt{formal-verification}, and \texttt{vanet};
+  \item \texttt{cybersecurity} and \texttt{authentication-protocol};
+  \item \texttt{aggregate-signature} and \texttt{applied-pi-calculus}.
+\end{itemize}
+
+Optional release metadata:
+
+\begin{lstlisting}
+Tag: v2.0-extended
+Title: CBAS-DSH ProVerif Reproducibility Artefacts
+\end{lstlisting}
+
+\section{Troubleshooting}
+
+\subsection{Unknown version option}
+If \texttt{proverif -version} returns \texttt{unknown option}, use \texttt{proverif -help 2\&1 | head -n 1}.
+
+\subsection{Rule explosion}
+If the rule count and queue grow into the tens of thousands without a first result, stop with \texttt{Ctrl+C}. Use \texttt{Simulation\_extended.pv}; do not use the earlier experimental model with an XOR equation and nested aggregate destructors.
+
+\subsection{Identifier-rebinding warnings}
+Warnings in the original output are retained as part of the reproducibility record. The extended model removes these ambiguities; it must not be used to claim that the submission file itself is warning-free.
+
+\subsection{Duplicate-looking summary lines}
+ProVerif emits detailed \texttt{RESULT} lines and a final \texttt{Query} summary. Display the final extended summary with:
+
+\begin{lstlisting}
+grep '^Query ' extended-analysis/results_extended.txt | tail -n 15
+\end{lstlisting}
+
+\section{Reviewer Response Checklist}
+
+\begin{enumerate}
+  \item Confirm that the nine original outcomes match Figure 9.
+  \item Confirm that the extended output contains 15 queries.
+  \item Confirm that all ordinary-agreement queries hold.
+  \item Confirm that all completion events are reachable.
+  \item Report the three injective failures without converting them to true.
+  \item Associate every result with the correct model and commit.
+  \item Limit ProVerif claims to secrecy and authentication correspondence.
+  \item Attribute unforgeability to the EUF-CMA/algebraic analysis, not ProVerif.
+  \item Do not claim anonymity or unlinkability without an equivalence model.
+  \item Validate \texttt{SHA256SUMS} before release or reviewer response.
+\end{enumerate}
+
+\goodbox{Final status}{The artefacts reproduce Figure 9, complete all 15 extended queries, demonstrate reachability of every completion event, and pass SHA-256 integrity validation. With the stated scope clarification, the package is suitable as a supporting artefact for a minor revision.}
+
+\section*{Executive Summary}
+\addcontentsline{toc}{section}{Executive Summary}
+
+\begin{itemize}
+  \item Submission: all 9 Figure 9 outcomes are reproduced.
+  \item Extended: 3 secrecy queries hold; 4 ordinary-agreement queries hold; injective CS holds; injective Vi/OBU/RSU fail; all 4 completion events are reachable.
+  \item Integrity: both models and both complete outputs pass SHA-256 validation.
+  \item Strengths: reproducibility, traceability, non-vacuity, and explicit scope documentation.
+  \item Boundaries: replay at non-interactive stages, Qiao/DSH labels are not two independent ProVerif implementations, and no equivalence query establishes anonymity or unlinkability.
+\end{itemize}
+
+\vfill
+\begin{center}\small\color{gray}
+This document is a technical and academic guide. Interpretation must follow the model, complete output, and scope statement stored in the same commit.
+\end{center}
+
+\end{document}
+
