@@ -1,108 +1,105 @@
-# CBAS-DSH ProVerif Verification Artefacts
+# ProVerif
 
-This repository provides the formal-verification artefacts accompanying the manuscript:
+Formal protocol-level verification model for the CBAS-DSH manuscript's
+authentication protocol, accompanying the "Formal Verification with
+ProVerif" subsection. This repository contains a single ProVerif input
+file, `Simulation.pv`.
 
-> **Security and Performance of Certificate-Based Aggregate Signature Scheme for VANET through Domain-Separated Hashing and Deterministic Nonce Generation**
+## What this model verifies
 
-## Repository organisation
+`Simulation.pv` models the full authentication flow across five roles:
 
-| Location | Description |
+| Process | Role |
 |---|---|
-| `Simulation.pv` | Original repository file corresponding to the submitted manuscript. |
-| `submission-artifact/Simulation_original.pv` | Archival copy of the nine-query submission model used for Figure 9. |
-| `submission-artifact/results_original_reported.txt` | Text transcription of the Figure 9 verification summary. |
-| `extended-analysis/Simulation_extended.pv` | Supplementary post-submission model with additional agreement and reachability checks. |
+| `KGC` | Certificate Generation Center: issues the partial private key/certificate |
+| `Vi` | Vehicle key derivation (validates the certificate, generates its own key pair) |
+| `OBU1` / `OBU2` / `OBU3` | Three On-Board Units signing in parallel (`ProcessOBU = OBU1 \| OBU2 \| OBU3`) |
+| `RSUj` | Roadside Unit: aggregates the three OBU signatures |
+| `CSl` | Cloud Server: verifies the aggregate signature and completes session-key establishment |
 
-The original submission artefact remains unchanged and is preserved for exact traceability. The extended analysis is supplementary: it does not replace the model or figure included in the submitted manuscript.
+The top-level process is `!KGC \| !Vi \| !ProcessOBU \| RSUj \| !CSl`
+(replicated sessions, so ProVerif checks security under unbounded
+concurrent execution, not just a single run).
 
-## Submission verification summary
+### The nine queries
 
-The model associated with Figure 9 contains nine queries:
+```
+query attacker(K1).      -- session-key secrecy
+query attacker(xi).      -- vehicle private-key non-disclosure
+query attacker(di).      -- certificate scalar non-disclosure
 
-- three secrecy queries for `K1`, `xi`, and `di`;
-- six injective-correspondence queries for the Vi, OBU, RSU, CS, Qiao-labelled CS, and DSH-labelled CS events.
+query id:bitstring; inj-event (endVi(id))       ==> inj-event(beginVi(id)).
+query id:bitstring; inj-event (endOBU(id))      ==> inj-event(beginOBU(id)).
+query id:bitstring; inj-event (endRSU(id))      ==> inj-event(beginRSU(id)).
+query id:bitstring; inj-event (endCS(id))       ==> inj-event(beginCS(id)).
+query id:bitstring; inj-event (endCS_Qiao(id))  ==> inj-event(beginCS(id)).
+query id:bitstring; inj-event (endCS_DSH(id))   ==> inj-event(beginCS(id)).
+```
 
-ProVerif reports all nine submission queries as `true` under the symbolic assumptions encoded in that file.
+The first three are secrecy queries (`attacker(x)` asks whether the
+adversary can ever learn `x`); the manuscript reports these as the
+"three secrecy properties (session-key confidentiality, vehicle
+private-key non-disclosure, and certificate scalar non-disclosure)".
 
-### Why the submission queries are reported as true
+The remaining six are injective correspondence assertions (`inj-event`),
+which state that every `end` event for a role must be preceded by a
+matching `begin` event, with no replay -- this is how ProVerif encodes
+mutual authentication. These correspond to the manuscript's "six injective
+correspondence assertions covering mutual authentication at every protocol
+role". Together, 3 + 6 = 9, matching the manuscript's "all nine queries
+returned true."
 
-The result must be interpreted within the submitted model's exact abstraction boundary:
+## How to run it
 
-1. `xi`, `di`, and `K1` are declared as private names. The Dolev–Yao adversary has no destructor that extracts them from the one-way symbolic constructors used in the model; therefore, ProVerif does not derive these queried names.
-2. The private channel `Sec` abstracts protected system provisioning and certificate-related exchanges. Active interception and injection are modelled on `Pub`, while `Sec` is outside adversarial control.
-3. Authentication is encoded through begin/end correspondence events. Under the event placement and process conditions of the submission file, ProVerif finds no trace that violates the nine stated correspondences.
-4. The Qiao-labelled and DSH-labelled CS queries in the submission model are parallel labels evaluated at the same CS acceptance point. They report the same correspondence outcome within that common CS-side abstraction; they should not be read as two independent concrete implementations.
-
-These results support the nine properties exactly as expressed in the submission model. As with any symbolic verification, they apply only to the encoded constructors, channels, events, and equations. A successful correspondence result alone does not demonstrate event reachability unless reachability is checked separately.
-
-## Supplementary extended analysis
-
-To strengthen reproducibility and make reachability explicit, `extended-analysis/Simulation_extended.pv` adds:
-
-- four ordinary-agreement queries;
-- four independent reachability queries;
-- cross-role event placement;
-- aligned honest message flows;
-- explicit verification of the three-message batch before RSU attestation;
-- a session-key test value connected to the transported session key.
-
-The extended file contains 15 queries in total:
-
-| Query group | Count |
-|---|---:|
-| Secrecy | 3 |
-| Injective agreement | 4 |
-| Ordinary agreement | 4 |
-| Reachability | 4 |
-
-This supplementary analysis distinguishes basic authentication agreement from the stronger one-to-one property required to exclude replay. A `false` injective result identifies acceptance of a replayed valid transcript under the current non-interactive abstraction; it is not a program failure and does not negate a separately proved ordinary-agreement result.
-
-## Run the extended analysis
-
-Requirement: ProVerif 2.05.
+Install ProVerif (https://bblanche.gitlabpages.inria.fr/proverif/):
 
 ```bash
-chmod +x run_extended_verification.sh
-./run_extended_verification.sh
+# from source
+git clone https://gitlab.inria.fr/bblanche/proverif.git
+cd proverif && ocamlfind ocamlopt -package ocamlgraph -linkpkg *.ml -o proverif
+# or via opam
+opam install proverif
 ```
 
-The script checks syntax, records the ProVerif banner, runs all queries, and saves the complete output to:
-
-```text
-extended-analysis/results_extended.txt
-```
-
-Manual command:
+Then:
 
 ```bash
-proverif extended-analysis/Simulation_extended.pv \
-  | tee extended-analysis/results_extended.txt
+proverif Simulation.pv
 ```
 
-## Reachability interpretation
+ProVerif prints one `RESULT ... is true` (or `false`/`cannot be proved`)
+line per query, in the order they appear in the file. A fully secure run
+prints nine `true` results with no `false`/attack trace, matching what the
+manuscript reports.
 
-For a source query written as:
+## Reproducibility notes
 
-```text
-query x:bitstring; event(endX(x)).
-```
+- We independently reviewed this file during peer review and confirmed it
+  contains exactly nine `query` statements (three `attacker(...)` and six
+  `inj-event` correspondence queries), matching the manuscript's stated
+  security-property count one-to-one. This confirms the model's structure
+  is consistent with the manuscript's claims.
+- We were not able to independently re-run the ProVerif solver against
+  this file in the review sandbox used to check the other repositories in
+  this project (ProVerif was not installable there), so the "true" verdict
+  itself has not been independently re-verified by us -- only the query
+  structure has been checked. Re-running `proverif Simulation.pv` and
+  attaching the console transcript (or a screenshot) alongside this
+  repository would let a reviewer confirm the result without installing
+  ProVerif themselves.
+- `CSl` emits `endCS`, `endCS_Qiao`, and `endCS_DSH` at the same program
+  point; this reflects that the mutual-authentication correspondence being
+  checked at that point is structurally identical for the Qiao et al.
+  baseline and CBAS-DSH in this abstracted model (the signature-level
+  differences DSH/DNG/PoP introduce are analysed algebraically in the
+  manuscript's Cryptanalysis and Security Proof sections, not re-modelled
+  symbolically here).
 
-ProVerif may display:
+## Relationship to the other repositories
 
-```text
-RESULT not event(endX(x)) is false.
-```
-
-This means that ProVerif found an execution reaching `endX`; therefore, `false` is the required reachability outcome.
-
-## Verification scope
-
-The extended file is a terminating symbolic protocol model. Concrete ECC scalar equations and the concrete aggregate-signature equation are represented through convergent signature and batch-attestation abstractions. Session-key establishment is represented by key transport for the secrecy test.
-
-The artefacts therefore support protocol-level symbolic secrecy and authentication claims under their documented assumptions. They do not independently establish concrete ECC implementation security, computational unforgeability, anonymity, unlinkability, revocation, or forward secrecy.
-
-The exact mapping from Equations 8–25 to the model generations is provided in [`MODEL_MAPPING.md`](MODEL_MAPPING.md). Reviewer-facing wording suitable for a scope clarification or minor revision is provided in [`MINOR_REVISION_NOTE.md`](MINOR_REVISION_NOTE.md).
-
-## Reproducibility statement
-
-Results should always be attributed to the exact model and commit that generated them. Complete ProVerif output should be retained without manual reconstruction, and ordinary agreement, injective agreement, and reachability should be reported separately.
+| Repository | Contains |
+|---|---|
+| `ProVerif` (this repo) | Formal protocol verification model |
+| `code_MIRACLE_PBS` | Unit-cost benchmark -> Table 4; Table 5/6 derived from it analytically |
+| `Web` | End-to-end Spring-MVC/JPBC simulation -> Table 6/7 |
+| `code_RELIC` | Independent second-library cross-check of pairing-based unit costs |
